@@ -1,27 +1,58 @@
-# CRM Operacional — Nubesenior Drika
+# NubeSenior — CRM Operacional
 
-MVP independente para gestão de clientes, tarefas, processos, atividades e instituições.
+MVP para cadastro e acompanhamento de clientes, tarefas, processos, atividades e instituições.
 
-## Stack
-- Next.js 15 e React 19
-- Supabase PostgreSQL e Data API
-- Autenticação própria por SQL (não utiliza Supabase Auth)
-- Vercel
-- Sessão aleatória de 256 bits em cookie HttpOnly, Secure em produção, SameSite=Lax e expiração de 8 horas
-- Senhas armazenadas com bcrypt por meio de pgcrypto/crypt
-- Bloqueio temporário de login após cinco tentativas inválidas
+## Arquitetura
 
-## Configuração do banco
-1. Abra o projeto Supabase que será usado pelo CRM.
-2. Execute supabase/migrations/20261208_001_crm_operacional.sql no SQL Editor.
-3. Copie supabase/seed-admin.example.sql, substitua o texto de exemplo por uma senha temporária e execute uma única vez no SQL Editor.
-4. Faça o primeiro login; o sistema exigirá a troca da senha.
+- Next.js 15 / React 19
+- Vercel para hospedagem e rotas do servidor
+- Supabase PostgreSQL como banco de dados
+- Autenticação própria em SQL; **não usa Supabase Auth**
+- Sessão aleatória armazenada como hash no PostgreSQL, entregue ao navegador em cookie HttpOnly, Secure em produção, SameSite=Lax e validade de 8 horas
+- Senhas armazenadas com bcrypt via pgcrypto
+- Bloqueio temporário após cinco tentativas incorretas
+- RLS habilitada e acesso direto às tabelas revogado para anon/authenticated; o CRUD é exposto somente pelas funções SQL autorizadas
 
-A tabela crm_users é própria da aplicação. Não é necessário criar usuários em auth.users nem configurar Supabase Auth. As tabelas operacionais não concedem acesso direto a anon ou authenticated; o servidor chama somente funções SQL autorizadas, que validam sessão e aplicam o filtro do usuário.
+## Configuração do Supabase
 
-Nunca coloque senhas, hashes de credenciais reais, chaves service_role, chaves secretas ou arquivos .env no repositório.
+1. No projeto Supabase de destino, abra o SQL Editor.
+2. Execute \`supabase/migrations/20261208_001_crm_operacional.sql\`.
+3. Para criar o primeiro usuário, copie \`supabase/seed-admin.example.sql\`, substitua o valor \`SUBSTITUA_POR_SENHA_TEMPORARIA\` por uma senha provisória e execute no SQL Editor com uma role administrativa.
+4. Entre no CRM. No primeiro login, o sistema exige que a senha provisória seja substituída por outra com pelo menos 12 caracteres, incluindo letras e números.
 
-## Variáveis de ambiente Vercel
-- NEXT_PUBLIC_SUPABASE_URL: URL do projeto Supabase.
-- NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: chave publishable, utilizada pelo servidor para chamar funções RPC.
-N���q�^
+**Não coloque senha real, hash de senha, chave service_role, segredo de bootstrap ou arquivo .env neste repositório.** A senha é armazenada no banco somente como hash bcrypt.
+
+A tabela \`crm_users\` é própria do CRM. Não crie usuários em \`auth.users\`; a autenticação não depende do Supabase Auth.
+
+## Variáveis de ambiente da Vercel
+
+Configure em Production, Preview e Development:
+
+- \`NEXT_PUBLIC_SUPABASE_URL\`: URL do projeto Supabase.
+- \`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY\`: chave publishable do projeto.
+
+A chave publishable é usada pelo servidor somente para chamar funções RPC. Não é necessária a chave \`service_role\`.
+
+## Desenvolvimento local
+
+\`\`\`bash
+npm install
+cp .env.example .env.local
+npm run dev
+\`\`\`
+
+## Módulos do MVP
+
+- Painel de indicadores básicos
+- CRUD de clientes
+- CRUD de tarefas com prazos e prioridades
+- CRUD de processos com próximos prazos
+- Histórico de atividades por canal
+- Cadastro de instituições
+- Busca textual e associação de tarefas/processos/atividades a clientes
+
+Integração WhatsApp, importação Excel, relatórios PDF, permissões multi-equipe (RBAC) e trilha de auditoria ampliada ainda não fazem parte deste MVP.
+
+## Ambiente conectado
+
+O ambiente de desenvolvimento utilizado nesta entrega está ligado ao projeto Supabase \`icovkircgdeuolxqihuk\`. Nenhum dado real de clientes foi importado automaticamente.
