@@ -1,6 +1,8 @@
 'use client';
-import {useEffect,useState,useCallback} from 'react';
+import {useEffect,useState,useCallback,useRef} from 'react';
 import {BarChart3,Users,Clock3,FileText,ListTodo,Activity,Download,Upload,ShieldCheck,Plus,RefreshCw,Printer,FileSpreadsheet,FolderOpen,Pencil,KeyRound,Trash2,CheckCircle2,AlertTriangle} from 'lucide-react';
+import {IndicatorHistory} from './indicators';
+import {isIndicatorRows,parseIndicators,dateRangeFromName,INDICATORS} from '../lib/indicators';
 import {csvString,parseCsv,normalizeRows,downloadFile,workbookRows,exportWorkbook} from '../lib/transfer';
 export async function workspace(action,data={},write=false){
  const options=write?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,data})}:{};
@@ -20,7 +22,8 @@ const KPI=[
 function Bars({title,values={}}){const items=Object.entries(values).sort((a,b)=>b[1]-a[1]),max=Math.max(1,...items.map(x=>x[1]));return <article className="v2-card chart-card"><h3>{title}</h3>{items.length?items.map(([name,count])=><div className="chart-line" key={name}><div><span>{label(name)}</span><b>{count}</b></div><div className="bar-track"><span style={{width:(count/max*100)+'%'}}/></div></div>):<p className="empty">Nenhum dado no período.</p>}</article>}
 export function Dashboard({refresh,rows,onCreate,access}){
  const [from,F]=useState(today().slice(0,7)+'-01'),[to,T]=useState(today()),[data,D]=useState(null),[error,E]=useState(''),[loading,L]=useState(false);
- const load=useCallback(async()=>{L(true);E('');try{D(await workspace('dashboard',{from,to}))}catch(e){E(e.message);D(null)}finally{L(false)}},[from,to,refresh]);
+ const requestSeq=useRef(0);
+ const load=useCallback(async()=>{const seq=++requestSeq.current;L(true);E('');D(null);try{const result=await workspace('dashboard',{from,to});if(seq===requestSeq.current)D(result)}catch(e){if(seq===requestSeq.current){E(e.message);D(null)}}finally{if(seq===requestSeq.current)L(false)}},[from,to,refresh]);
  useEffect(()=>{load()},[load]);
  const total=data?.tasks_created||0,done=data?.tasks_done||0,rate=total?Math.round(done/total*100):null;
  return <Section title="Painel de indicadores" subtitle="Carteira, atividade operacional e prazos do seu espaço de trabalho." action={<button onClick={()=>onCreate('clients')}><Plus/> Novo cliente</button>}>
@@ -29,8 +32,9 @@ export function Dashboard({refresh,rows,onCreate,access}){
  <div className="metrics kpi-grid">{KPI.map(([key,name,Icon])=><article key={key} className={key.endsWith('overdue')&&data[key]>0?'kpi-alert':''}><Icon/><small>{name}</small><strong>{data[key]??0}</strong></article>)}</div>
  <div className="v2-card completion-card"><div><h3>Conclusão das tarefas criadas no período</h3><p>{done} concluídas de {total} tarefas cadastradas no período.</p></div><strong>{rate===null?'—':rate+'%'}</strong><div className="bar-track"><span style={{width:(rate||0)+'%'}}/></div></div>
  <div className="v2-grid"><Bars title="Carteira por status" values={data.client_status}/><Bars title="Tarefas por status" values={data.task_status}/><Bars title="Atendimentos por canal" values={data.channels}/><Bars title="Atendimentos por mês" values={Object.fromEntries((data.months||[]).map(m=>[m.month_key,m.total]))}/></div>
- {access?.can_transfer&&<button className="secondary" onClick={()=>downloadFile(csvString(KPI.map(([key,name])=>({indicador:name,valor:data[key]??0})).concat([{indicador:'Taxa de conclusão (tarefas criadas no período)',valor:rate===null?'':rate+'%'}]),['indicador','valor']),'text/csv;charset=utf-8','indicadores-'+from+'-'+to+'.csv')}><Download/> Exportar indicadores CSV</button>}
+ 
  </>}
+ <IndicatorHistory canTransfer={!!access?.can_transfer} currentMetrics={data?Object.fromEntries(INDICATORS.map(([key])=>[key,key==='completion_rate'?rate:data[key]??null])):null} currentPeriod={{from,to}} refresh={refresh}/>
  <div className="v2-grid"><article className="v2-card"><h3>Próximas tarefas</h3>{(rows.tasks||[]).filter(t=>['pendente','em_andamento'].includes(t.status)).sort((a,b)=>(a.due_date||'9999').localeCompare(b.due_date||'9999')).slice(0,5).map(r=><div className="recent" key={r.id}><b>{r.title}</b><small>{date(r.due_date)} · {label(r.status)}</small></div>)}{!rows.tasks?.some(t=>['pendente','em_andamento'].includes(t.status))&&<p className="empty">Nenhuma tarefa pendente.</p>}</article><article className="v2-card"><h3>Atividades recentes</h3>{(rows.activities||[]).slice(0,5).map(r=><div className="recent" key={r.id}><b>{r.subject}</b><small>{label(r.channel)} · {date(r.contacted_at)}</small></div>)}{!rows.activities?.length&&<p className="empty">Nenhuma atividade registrada.</p>}</article></div>
  </Section>
 }
@@ -103,9 +107,9 @@ export function Documents({rows,refresh}){
  </Section>
 }
 export function Transfers({cfg,onImported}){
- const [entity,S]=useState('clients'),[format,F]=useState('xlsx'),[prepared,P]=useState(null),[error,E]=useState(''),[message,M]=useState(''),[busy,B]=useState(false);
- const fields=cfg[entity].fields,headers=fields.map(f=>f[0]);
- function change(v){S(v);P(null);E('');M('')}
+ const [entity,S]=useState('clients'),[format,F]=useState('xlsx'),[prepared,P]=useState(null),[error,E]=useState(''),[message,M]=useState(''),[busy,B]=useState(false),[incoming,IP]=useState(null);
+ const fields=cfg[entity]?.fields||[],headers=fields.map(f=>f[0]);
+ function change(v){S(v);P(null);IP(null);E('');M('')}
  async function exportData(template=false){
   B(true);E('');M('');try{
    let rows=[];if(!template){for(let offset=0;offset<=10000;offset+=500){const page=await workspace('export',{entity,offset:String(offset),limit:'500'});rows.push(...page);if(rows.length>10000)throw Error('Exportação acima de 10.000 registros. Use a administração para uma exportação maior.');if(page.length<500)break;}}
@@ -124,15 +128,16 @@ export function Transfers({cfg,onImported}){
   else if(name.endsWith('.json'))arr=JSON.parse(await file.text());
   else if(name.endsWith('.csv'))arr=parseCsv(await file.text());
   else throw Error('Formato aceito: XLSX, CSV ou JSON.');
+  if(isIndicatorRows(arr)){IP({name:file.name,metrics:parseIndicators(arr),...dateRangeFromName(file.name)});S('indicators');return}
   P({name:file.name,rows:normalizeRows(arr,fields)})
  }catch(e){E(e.message)}finally{B(false)}}
  async function doImport(){if(!prepared||!window.confirm('Criar '+prepared.rows.length+' novos registros? Esta importação não atualiza registros existentes.'))return;B(true);E('');try{const r=await workspace('import',{entity,rows:prepared.rows},true);P(null);M(r.imported+' registros importados com sucesso.');onImported()}catch(e){E(e.message)}finally{B(false)}}
  return <Section title="Planilhas e transferência de dados" subtitle="Importe registros de uma planilha ou exporte os dados do seu espaço de trabalho.">
  <Notice error={error} message={message}/>
- <div className="v2-card form-card"><label>Área de dados<select value={entity} onChange={e=>change(e.target.value)} disabled={busy}>{Object.entries(cfg).map(([k,v])=><option key={k} value={k}>{v.title}</option>)}</select></label><div className="v2-grid transfer-grid">
+ <div className="v2-card form-card"><label>Área de dados<select value={entity} onChange={e=>change(e.target.value)} disabled={busy}><option value="indicators">Indicadores (KPIs)</option>{Object.entries(cfg).map(([k,v])=><option key={k} value={k}>{v.title}</option>)}</select></label>{entity==='indicators'?<IndicatorHistory canTransfer={true} incoming={incoming}/>:<><div className="v2-grid transfer-grid">
  <article><h3><Download/> Exportar</h3><label>Formato<select value={format} onChange={e=>F(e.target.value)}><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV (.csv)</option><option value="json">JSON (.json)</option></select></label><div className="actions"><button onClick={()=>exportData()} disabled={busy}><Download/> Exportar dados</button><button className="secondary" onClick={()=>exportData(true)} disabled={busy}><FileSpreadsheet/> Baixar modelo</button></div><p className="hint">Até 10.000 registros por exportação. Arquivos podem conter dados pessoais; guarde-os em local protegido.</p></article>
  <article><h3><Upload/> Importar</h3><p>Use o modelo da área escolhida, preserve os cabeçalhos e preencha os campos. Até 200 registros por arquivo.</p><label className="file-control">Selecionar arquivo<input type="file" accept=".xlsx,.csv,.json" disabled={busy} onChange={readFile}/></label><p className="hint">A importação cria novos registros; não substitui os existentes. Vínculos a clientes usam o ID de um cliente da sua conta.</p></article>
- </div><div className="column-reference"><b>Campos do modelo</b><div>{fields.map(([k,n,t,r])=><span key={k} title={n}>{k}{r===true?' *':''}</span>)}</div>{fields.some(f=>f[2]==='select')&&<details><summary>Valores válidos dos campos de seleção</summary>{fields.filter(f=>f[2]==='select').map(([k,n,t,r])=><p key={k}><b>{n}:</b> {r.join(', ')}</p>)}</details>}</div></div>
- {prepared&&<article className="v2-card"><h3>Prévia · {prepared.name}</h3><p>{prepared.rows.length} registros prontos para importar.</p><div className="overflow"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{prepared.rows.slice(0,5).map((r,i)=><tr key={i}>{headers.map(h=><td key={h}>{r[h]||'—'}</td>)}</tr>)}</tbody></table></div><div className="actions"><button className="secondary" onClick={()=>P(null)}>Cancelar</button><button disabled={busy} onClick={doImport}><Upload/> Confirmar importação</button></div></article>}
+ </div><div className="column-reference"><b>Campos do modelo</b><div>{fields.map(([k,n,t,r])=><span key={k} title={n}>{k}{r===true?' *':''}</span>)}</div>{fields.some(f=>f[2]==='select')&&<details><summary>Valores válidos dos campos de seleção</summary>{fields.filter(f=>f[2]==='select').map(([k,n,t,r])=><p key={k}><b>{n}:</b> {r.join(', ')}</p>)}</details>}</div></>}</div>
+ {prepared&&entity!=='indicators'&&<article className="v2-card"><h3>Prévia · {prepared.name}</h3><p>{prepared.rows.length} registros prontos para importar.</p><div className="overflow"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{prepared.rows.slice(0,5).map((r,i)=><tr key={i}>{headers.map(h=><td key={h}>{r[h]||'—'}</td>)}</tr>)}</tbody></table></div><div className="actions"><button className="secondary" onClick={()=>P(null)}>Cancelar</button><button disabled={busy} onClick={doImport}><Upload/> Confirmar importação</button></div></article>}
  </Section>
 }

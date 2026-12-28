@@ -73,3 +73,13 @@
  .print-document pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12pt/1.6 Arial,sans-serif;color:#17243b}
  .print-document footer{display:block!important;border-top:1px solid #b8c4d3;padding:12px 0;color:#65748a}
 }
+.kpi-history{display:grid;gap:18px}
+.kpi-history>.table-title{padding:0;align-items:flex-start}
+.kpi-history>.table-title h3,.kpi-history>.table-title p{margin:0}
+.indicator-actions>div,.indicator-preview{padding:16px;background:#f8fafd;border:1px solid #dfe7f1;border-radius:10px;display:grid;gap:12px;align-content:start}
+.indicator-actions h3,.indicator-preview h3{margin:0}
+.indicator-preview>.table-title{padding:0}
+.indicator-actions p,.indicator-preview p{margin:0}
+.kpi-history td{white-space:normal}
+.kpi-history .row-action{margin-left:8px}
+.kpi-history .empty{padding:12px}

@@ -65,3 +65,6 @@ O ambiente de desenvolvimento utilizado nesta entrega está ligado ao projeto Su
 - Importação XLSX, CSV e JSON: até 200 registros e 1 MB de dados por operação (arquivo até 5 MB); somente novos registros, transação atômica. Exportação paginada até 10.000 registros por módulo. Aceita modelo de colunas do CRM; valida vínculos de clientes por proprietário.
 - Migração adicional: `supabase/migrations/20261228_002_crm_workspace.sql`. Aplique depois da migração inicial. Não contém senha real.
 - Testes de transferência: `node --test tests/transfer.test.js`.
+
+## Indicadores históricos
+O Dashboard e a área Planilhas e dados aceitam o layout de indicadores consolidado: colunas `indicador` e `valor`, CSV com ponto e vírgula e UTF-8 (incluindo BOM), Excel ou JSON no mesmo formato. O período é extraído de nomes `indicadores-AAAA-MM-DD-AAAA-MM-DD.csv` e confirmado antes de importar. Zeros e campos em branco têm significados distintos. A importação registra um período histórico por proprietário, sem criar clientes ou tarefas fictícias. Arquivos idênticos no mesmo período não são duplicados. A migração `20261228_004_kpi_history.sql` adiciona o histórico protegido e as funções RPC; apenas administradora e gestor podem importar/exportar.
