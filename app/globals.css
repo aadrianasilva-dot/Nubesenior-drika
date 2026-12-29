@@ -89,3 +89,9 @@
 .recovery-controls label{max-width:420px}
 .recovery-secret{display:grid;gap:12px;background:#eff5fc;border:1px solid #bbd0e7;border-radius:10px;padding:18px}
 .recovery-secret code{font-family:monospace;overflow-wrap:anywhere;user-select:all;font-size:16px;color:#102d52;background:#fff;border:1px solid #d3e1ef;border-radius:7px;padding:12px}
+.pager{display:flex;justify-content:center;align-items:center;gap:14px;padding:15px 17px;border-top:1px solid #e7edf4;flex-wrap:wrap;color:#5b6d83;font-size:13px}
+.pager button{min-width:100px;justify-content:center}
+.cnj-totals{display:flex;gap:14px;align-items:center;flex-wrap:wrap;color:#385471;font-size:13px}
+.cnj-warning{color:#a14b18!important}
+.cnj-summary{display:flex;justify-content:space-between;gap:12px;background:#f3f7fc;border:1px solid #e0e8f2;border-radius:8px;padding:12px;color:#284a75;font-size:13px}
+.cnj-link{background:#173b70;color:white;font-weight:600;padding:11px 15px;border-radius:9px;display:inline-flex;align-items:center;gap:8px;text-decoration:none}

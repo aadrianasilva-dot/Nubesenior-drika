@@ -71,3 +71,7 @@ O Dashboard e a área Planilhas e dados aceitam o layout de indicadores consolid
 
 ## Recuperação de acesso
 A migração `20261229_005_recovery.sql` adiciona recuperação com código aleatório de 192 bits, de uso único. Em Segurança da conta, um usuário com sessão válida confirma a senha atual e gera ou desativa o código. O banco guarda apenas o hash e vincula o código à senha vigente. O usuário guarda o código separadamente, e, se esquecer a senha, seleciona “Esqueci minha senha” na tela inicial; o código é consumido na redefinição e as sessões anteriores são revogadas. Não depende de SMTP; o envio por e-mail não está implementado.
+
+## Carteiras grandes e consulta judicial
+A listagem usa `crm_records_page` (migração `20261229_006_records_paging.sql`) com páginas no servidor, sessão válida e isolamento por proprietário. A interface pesquisa na carteira carregada por inteiro e exibe 50 registros por página.
+Consulta CNJ permite escolher processos da carteira, definir período de disponibilização, copiar número e filtros, abrir o DJEN oficial e exportar uma fila contendo somente CNJ, datas e status do CRM. Identificadores fora do padrão de 20 dígitos são sinalizados e excluídos da fila. A pesquisa no portal é manual; monitoramento automático não está habilitado. A data de cadastro de registros históricos é a data de importação, não a data de contratação.
