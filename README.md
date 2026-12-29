@@ -68,3 +68,6 @@ O ambiente de desenvolvimento utilizado nesta entrega está ligado ao projeto Su
 
 ## Indicadores históricos
 O Dashboard e a área Planilhas e dados aceitam o layout de indicadores consolidado: colunas `indicador` e `valor`, CSV com ponto e vírgula e UTF-8 (incluindo BOM), Excel ou JSON no mesmo formato. O período é extraído de nomes `indicadores-AAAA-MM-DD-AAAA-MM-DD.csv` e confirmado antes de importar. Zeros e campos em branco têm significados distintos. A importação registra um período histórico por proprietário, sem criar clientes ou tarefas fictícias. Arquivos idênticos no mesmo período não são duplicados. A migração `20261228_004_kpi_history.sql` adiciona o histórico protegido e as funções RPC; apenas administradora e gestor podem importar/exportar.
+
+## Recuperação de acesso
+A migração `20261229_005_recovery.sql` adiciona recuperação com código aleatório de 192 bits, de uso único. Em Segurança da conta, um usuário com sessão válida confirma a senha atual e gera ou desativa o código. O banco guarda apenas o hash e vincula o código à senha vigente. O usuário guarda o código separadamente, e, se esquecer a senha, seleciona “Esqueci minha senha” na tela inicial; o código é consumido na redefinição e as sessões anteriores são revogadas. Não depende de SMTP; o envio por e-mail não está implementado.

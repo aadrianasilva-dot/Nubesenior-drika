@@ -83,3 +83,9 @@
 .kpi-history td{white-space:normal}
 .kpi-history .row-action{margin-left:8px}
 .kpi-history .empty{padding:12px}
+.recovery-note{color:#5c7189;font-size:13px;line-height:1.6;margin:0}
+.recovery-card{max-width:760px}
+.recovery-controls{display:grid;gap:14px}
+.recovery-controls label{max-width:420px}
+.recovery-secret{display:grid;gap:12px;background:#eff5fc;border:1px solid #bbd0e7;border-radius:10px;padding:18px}
+.recovery-secret code{font-family:monospace;overflow-wrap:anywhere;user-select:all;font-size:16px;color:#102d52;background:#fff;border:1px solid #d3e1ef;border-radius:7px;padding:12px}
